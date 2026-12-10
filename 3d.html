@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CHUST IXTISOSLASHTIRILGAN MAKTABI — 3D ko‘rinish</title>
+<style>
+:root{--bg:#dfeaf2;--panel:#ffffffd9;--ink:#16302b;--mut:#4d6660;--acc:#2f7d4f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16212a;--panel:#1d2b35d9;--ink:#e6f1ec;--mut:#9db5ad;--acc:#6fcf97}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS",Verdana,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.p{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));background:var(--panel);padding:12px 14px;border-radius:10px;max-width:265px;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0001}
+.p h1{font-size:15px;margin:0 0 6px;color:#12382b}
+.p div{font-size:12.5px;color:var(--mut);line-height:1.5}
+.p b{color:var(--ink)}
+.b{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;border:0;border-radius:8px;padding:9px 13px;background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px #0001}
+button.on{background:var(--acc);color:#fff}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+#proPanel{position:fixed;right:12px;top:12px;width:292px;max-height:calc(100vh - 112px);overflow:auto;background:var(--panel);backdrop-filter:blur(8px);border:1px solid #ffffff70;border-radius:13px;padding:12px;color:var(--ink);box-shadow:0 8px 28px #142b3025}
+#proPanel h2{font-size:15px;margin:0 0 4px}
+#proPanel .sub{font-size:11px;color:var(--mut);margin-bottom:9px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.metric{background:#ffffff80;border-radius:8px;padding:8px}
+.metric small{display:block;color:var(--mut);font-size:10px}
+.metric strong{font-size:18px}
+.metric em{font-style:normal;font-size:10px;color:var(--mut)}
+.proBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.proBtns button{font-size:11px;padding:8px 5px;background:#e3ebe5;color:#17362b}
+.proBtns button.active{background:#23784c;color:white}
+#demoNote{font-size:10px;line-height:1.35;margin-top:8px;color:var(--mut);border-top:1px solid #8a9c903d;padding-top:7px}
+@media(max-width:760px){#proPanel{top:10px;right:10px;width:210px;padding:9px}.metric strong{font-size:15px}.p{max-width:180px}.p div{font-size:11px}}
+@media(max-width:520px){#proPanel{top:auto;bottom:66px;right:8px;width:185px;max-height:43vh}.p{max-width:165px}.b{gap:4px}.b button{font-size:11px;padding:7px}}
+
+#checkpointCard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 30px));z-index:20;display:none;background:#f8fbf8f2;color:#18352b;border:1px solid #ffffff;border-radius:16px;padding:16px;box-shadow:0 18px 55px #071b1b66;backdrop-filter:blur(12px)}
+#checkpointCard.show{display:block;animation:cpIn .18s ease-out}
+@keyframes cpIn{from{opacity:0;transform:translate(-50%,-47%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#checkpointCard h2{font-size:18px;margin:0 32px 7px 0}
+#checkpointCard p{font-size:13px;line-height:1.55;margin:0 0 13px;color:#466157}
+#checkpointCard .cpTag{display:inline-block;font-size:10px;letter-spacing:.08em;font-weight:800;color:#26734a;background:#dcefe2;border-radius:20px;padding:5px 9px;margin-bottom:8px}
+#checkpointCard button{background:#24794c;color:white;padding:9px 13px;font-size:13px}
+#checkpointCard .cpClose{position:absolute;right:10px;top:10px;background:#e6eee8;color:#244536;font-size:19px;padding:3px 10px}
+#checkpointHint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:8;background:#173d2de8;color:white;padding:8px 13px;border-radius:30px;font-size:12px;pointer-events:none;box-shadow:0 4px 16px #0002}
+@media(max-width:650px){#checkpointHint{top:auto;bottom:75px;font-size:11px}#checkpointCard{top:46%}}
+.home{position:fixed;right:12px;bottom:calc(60px + env(safe-area-inset-bottom,0px));background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:8px;text-decoration:none;font-size:13px}
+@media(max-width:520px){.p{display:none}}
+.embed .p,.embed #proPanel,.embed .home{display:none}
+</style>
+</head>
+<body>
+<script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('embed');</script>
+<canvas id="c"></canvas>
+<a class="home" href="./">Saytga qaytish</a>
+<div id="loadError" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;max-width:90vw;padding:16px 20px;border-radius:12px;background:#fff;color:#742b20;box-shadow:0 8px 30px #0003;font:14px/1.5 Arial"><strong>3D sahna yuklanmadi</strong><div id="loadErrorText"></div><div style="margin-top:8px;color:#555">Internetni tekshiring va sahifani Ctrl+F5 bilan yangilang.</div></div>
+<script>window.addEventListener('error',function(e){var b=document.getElementById('loadError');if(b){b.style.display='block';document.getElementById('loadErrorText').textContent=e.message||'JavaScript xatosi';}});</script>
+
+<div class="p">
+  <h1>Chust Ixtisoslashtirilgan Maktabi</h1>
+  <div>
+    <b>Issiqxona:</b> 8,5 m × 17 m · H: 3 m<br>
+    <b>Ekin maydoni:</b> 13 qator ("Yosh Fermer")<br>
+    <b>Hudud:</b> Zamonaviy fasadli asosiy bino, zigzag plitkali xiyobon, START maydoni, oqlangan qarag‘aylar va arkali darvoza.<br>
+    Sichqoncha/barmoq bilan aylantiring va yaqinlashtiring.
+  </div>
+</div>
+
+<div class="b">
+  <button id="bRoof" class="on">Tomni koʻrsatish</button>
+  <button id="bRot">Avto-aylanish</button>
+  <button id="bIn">Issiqxona ichi</button>
+  <button id="bOut">Umumiy koʻrinish</button>
+</div>
+
+<section id="proPanel">
+  <h2>SMART GREENHOUSE · FULL PRO</h2>
+  <div class="sub">Chust maktabi aqlli issiqxonasi</div>
+  <div class="metrics">
+    <div class="metric"><small>Havo harorati</small><strong id="mTemp">26.4°</strong><em>°C</em></div>
+    <div class="metric"><small>Havo namligi</small><strong id="mHum">61</strong><em>%</em></div>
+    <div class="metric"><small>Tuproq namligi</small><strong id="mSoil">68</strong><em>%</em></div>
+    <div class="metric"><small>Bochka suvi</small><strong id="mWater">75</strong><em>%</em></div>
+  </div>
+  <div class="proBtns">
+    <button id="irrigBtn">💧 Sug‘orish: OFF</button>
+    <button id="fanBtn">🌀 Ventilyator: OFF</button>
+    <button id="lightBtn">☀️ Yoritish: OFF</button>
+    <button id="autoBtn" class="active">🤖 Avto rejim: ON</button>
+    <button id="dayBtn">🌙 Tun rejimi</button>
+    <button id="viewBtn">📊 Ko‘rsatkichlar</button>
+  </div>
+  <div id="demoNote">DEMO SIMULYATSIYA: ko‘rsatkichlar namunaviy. ESP32 va sensorlar ulanmaguncha tugmalar haqiqiy qurilmalarni boshqarmaydi.</div>
+</section>
+
+<div id="checkpointHint">📍 Belgilarni bosing — hudud haqida ma’lumot ochiladi</div>
+<div id="checkpointCard" role="dialog" aria-modal="true">
+  <button class="cpClose" id="cpClose" aria-label="Yopish">×</button>
+  <div class="cpTag">MAKTAB HUDUDI · CHECKPOINT</div>
+  <h2 id="cpTitle">Joy nomi</h2>
+  <p id="cpText">Joy haqida ma’lumot.</p>
+  <button id="cpFocus">Bu joyga yaqinlashish</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/build/three.min.js';"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js';"></script>
+
+<script>
+const W=8.5,L=17,H=3,WH=1.8,hw=W/2,hl=L/2,FH=0.4,ROWS=13;
+const cv=document.getElementById('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,1.75));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
+
+const S=new THREE.Scene();
+S.background=new THREE.Color(0xc8dce8);
+S.fog=new THREE.Fog(0xc8dce8,125,250);
+
+const cam=new THREE.PerspectiveCamera(45,1,0.1,260);
+const ctl=new THREE.OrbitControls(cam,cv);
+ctl.maxPolarAngle=Math.PI/2.02;
+ctl.enableDamping=true;
+
+S.add(new THREE.HemisphereLight(0xf2f8ff,0x595344,0.98));
+const sun=new THREE.DirectionalLight(0xfff2dc,1.55);
+sun.position.set(-18,28,20);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-42;sun.shadow.camera.right=42;
+sun.shadow.camera.top=52;sun.shadow.camera.bottom=-28;
+sun.shadow.bias=-0.00025;
+S.add(sun);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.82},o));
+const add=(m,x,y,z,p=S)=>{m.position.set(x,y,z);p.add(m);return m};
+
+// ===== PROSEDURAL TEKSTURALAR (RASMLARDAGI ZIGZAG PLITKA, BETON, TUPROQ) =====
+function noiseTexture(base,spots,repeat=8){
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle=base;g.fillRect(0,0,256,256);
+  for(let i=0;i<2400;i++){
+    g.globalAlpha=Math.random()*.18;
+    g.fillStyle=spots[Math.floor(Math.random()*spots.length)];
+    const r=1+Math.random()*4;
+    g.beginPath();g.arc(Math.random()*256,Math.random()*256,r,0,Math.PI*2);g.fill();
+  }
+  g.globalAlpha=1;
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=8;return t;
+}
+
+// Rasmlardagi 3 rangli (och qaymoqrang, kulrang, to'q antrasit) zigzag/pog'onali bruschatka teksturasi
+function createZigzagTileTexture(repX, repZ){
+  const c=document.createElement('canvas');
+  c.width=512; c.height=512;
+  const g=c.getContext('2d');
+  const cols=8, rows=16;
+  const cw=512/cols, ch=512/rows;
+  // 3 rang: och krem (#d8d0be), o'rta kulrang (#7a7d7b), to'q kulrang (#313537)
+  const palette=['#313537','#828582','#dfd7c5','#313537','#828582','#dfd7c5'];
+  for(let r=0;r<rows;r++){
+    const shift = (r % 4 === 0) ? 0 : (r % 4 === 1 ? 0.35 : (r % 4 === 2 ? 0.7 : 0.35));
+    for(let col=-1;col<=cols;col++){
+      const idx = (col + Math.floor(r/2) + 6) % 3;
+      g.fillStyle = idx===0 ? '#313537' : (idx===1 ? '#848784' : '#ded6c3');
+      const x = (col + shift)*cw;
+      const y = r*ch;
+      g.fillRect(x+1, y+1, cw-2, ch-2);
+    }
+  }
+  // Choklar
+  g.strokeStyle='#222526';
+  g.lineWidth=1.5;
+  for(let r=0;r<=rows;r++){
+    g.beginPath();g.moveTo(0,r*ch);g.lineTo(512,r*ch);g.stroke();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(repX, repZ);
+  tex.anisotropy=16;
+  return tex;
+}
+
+// Rasmdagi sariq chiziqli va "START" yozuvli silliq beton yo'lak teksturasi
+function createStartTrackTexture(){
+  const c=document.createElement('canvas');
+  c.width=512; c.height=1024;
+  const g=c.getContext('2d');
+  g.fillStyle='#8d8f8b';
+  g.fillRect(0,0,512,1024);
+  // Beton donadorligi
+  for(let i=0;i<6000;i++){
+    g.fillStyle=Math.random()>0.5?'#7b7d79':'#9ea09c';
+    g.globalAlpha=0.22;
+    g.fillRect(Math.random()*512,Math.random()*1024,2,2);
+  }
+  g.globalAlpha=1;
+  // Sariq yugurish yo'lakchasi chiziqlari
+  g.fillStyle='#e5c94c';
+  g.fillRect(145, 0, 8, 950);
+  g.fillRect(359, 0, 8, 950);
+  // Ko'ndalang START chizig'i
+  g.fillRect(30, 930, 452, 8);
+  // START harflari
+  g.font='bold 34px Arial';
+  g.textAlign='center';
+  g.fillText('S    T    A    R    T', 256, 976);
+  const tex=new THREE.CanvasTexture(c);
+  tex.anisotropy=8;
+  return tex;
+}
+
+// Rasmlardagi bannerlar ("YOSH FERMER" va "2026-YIL MAHALLANI RIVOJLANTIRISH...")
+function createBannerTexture(title, subtitle, schoolName, bg1, bg2){
+  const c=document.createElement('canvas');c.width=512;c.height=340;
+  const g=c.getContext('2d');
+  const grad=g.createLinearGradient(0,0,512,340);
+  grad.addColorStop(0,bg1);grad.addColorStop(1,bg2);
+  g.fillStyle=grad;g.fillRect(0,0,512,340);
+  g.strokeStyle='#ffffff';g.lineWidth=8;g.strokeRect(10,10,492,320);
+  g.fillStyle='#ffffff';g.font='bold 42px Arial';g.textAlign='center';
+  g.fillText(title,256,85);
+  g.fillStyle='#ffe47a';g.font='bold 24px Arial';
+  g.fillText(subtitle,256,135);
+  // Dekorativ yashil/ko'k grafik element
+  g.fillStyle='#2e8b57';g.beginPath();g.arc(256,215,44,0,Math.PI*2);g.fill();
+  g.fillStyle='#ffffff';g.font='bold 18px Arial';g.fillText('AGRO · ECO',256,221);
+  g.fillStyle='#133326';g.fillRect(20,278,472,42);
+  g.fillStyle='#ffffff';g.font='bold 17px Arial';
+  g.fillText(schoolName,256,305);
+  const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;return tex;
+}
+
+const soilTex=noiseTexture('#24150d',['#160d08','#321d11','#1d1009','#402514'],5);
+const barkTex=noiseTexture('#6e4a33',['#3b271b','#946b4b','#523826'],2);
+const steel=M(0x1f2826,{metalness:.42,roughness:.52});
+
+// Asosiy maysazor yer maydoni (maktab orqasi toza va chegaralangan)
+const lawnMat=M(0x28542c,{roughness:1});
+const lawn=add(new THREE.Mesh(new THREE.PlaneGeometry(48,62),lawnMat),2,-0.005,16);
+lawn.rotation.x=-Math.PI/2;lawn.receiveShadow=true;
+
+// ===== 1. ISSIQXONA (RASMDAGI OQ-MOVIY PLYONKALI VA METALL KARKASLI KO'RINISHDA) =====
+const greenhouseObjectsStart=S.children.length;
+
+const fl=add(new THREE.Mesh(new THREE.PlaneGeometry(W,L),M(0x24150d,{map:soilTex})),0,0.004,0);
+fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;
+
+// Poydevor
+const fc=M(0x6d726b,{roughness:.9});
+[[W,.2,0,hl],[W,.2,0,-hl]].forEach(a=>add(new THREE.Mesh(new THREE.BoxGeometry(a[0]+.2,FH,a[1]),fc),a[2],FH/2,a[3]));
+[-hw,hw].forEach(x=>add(new THREE.Mesh(new THREE.BoxGeometry(.2,FH,L),fc),x,FH/2,0));
+
+// Arkali profil
+const prof=x=>WH+(H-WH)*Math.sqrt(Math.max(0,1-(x/hw)**2));
+const pts=[new THREE.Vector3(-hw,FH,0),new THREE.Vector3(-hw,WH,0)];
+for(let i=1;i<=24;i++){const x=-hw+W*i/24;pts.push(new THREE.Vector3(x,prof(x),0))}
+pts.push(new THREE.Vector3(hw,FH,0));
+
+// Qovurg'alar
+const NR=11;const ribZ=[];
+for(let i=0;i<NR;i++){
+  const z=-hl+L*i/(NR-1);ribZ.push(z);
+  const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),72,.035,8),steel);t.position.z=z;S.add(t);
+  [-hw,hw].forEach(x=>{const foot=new THREE.Mesh(new THREE.BoxGeometry(.22,.07,.22),steel);foot.position.set(x,.035,z);S.add(foot)});
+}
+// Bo'ylama bog'lovchilar
+[-.97,-.8,-.55,-.28,0,.28,.55,.8,.97].forEach(k=>{const x=k*hw,y=prof(x);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,L,6),steel),x,y,0).rotation.x=Math.PI/2});
+[.5,1.1].forEach(y=>[-hw,hw].forEach(x=>add(new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,L,6),steel),x,y,0).rotation.x=Math.PI/2));
+
+// Rasmdagi sutrang-moviy plyonkali qoplama
+const filmCover=new THREE.MeshStandardMaterial({color:0xb8d4e3,transparent:true,opacity:.56,roughness:.28,side:THREE.DoubleSide,depthWrite:false});
+const roofG=new THREE.BufferGeometry();const v=[],ix=[];const N=48;
+for(let i=0;i<=N;i++){const x=-hw+W*i/N,y=prof(x);v.push(x,y,-hl,x,y,hl)}
+for(let i=0;i<N;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}
+roofG.setAttribute('position',new THREE.Float32BufferAttribute(v,3));roofG.setIndex(ix);roofG.computeVertexNormals();
+const roof=new THREE.Mesh(roofG,filmCover);S.add(roof);
+const sideG=new THREE.PlaneGeometry(L,WH-FH);
+[-hw,hw].forEach(x=>{const m=add(new THREE.Mesh(sideG,filmCover),x,(WH+FH)/2,0);m.rotation.y=Math.PI/2;roof.add(m);m.position.sub(roof.position)});
+const sh=new THREE.Shape();sh.moveTo(-hw,FH);sh.lineTo(hw,FH);
+for(let i=24;i>=0;i--){const x=-hw+W*i/24;sh.lineTo(x,prof(x))}
+const gg=new THREE.ShapeGeometry(sh);
+[hl,-hl].forEach(z=>{const m=add(new THREE.Mesh(gg,filmCover),0,0,z);roof.add(m)});
+
+// Old va orqa eshik + diagonal tirgaklar (rasmdagidek)
+const dw=1.9,dh=2.1;
+[hl,-hl].forEach(zSide=>{
+  const off=zSide>0?.03:-.03;
+  [[-dw/2,FH+dh/2,.04,dh],[dw/2,FH+dh/2,.04,dh],[0,FH+dh/2,.04,dh]].forEach(a=>add(new THREE.Mesh(new THREE.BoxGeometry(.05,a[3],.05),steel),a[0],a[1],zSide+off));
+  [FH,FH+dh/2,FH+dh].forEach(y=>add(new THREE.Mesh(new THREE.BoxGeometry(dw,.05,.05),steel),0,y,zSide+off));
+  [-hw*.52,hw*.52].forEach(x=>{
+    const d=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,Math.hypot(hw*.48,WH-FH),6),steel);
+    d.position.set(x,(WH+FH)/2,zSide+off);
+    d.rotation.z=Math.atan2(WH-FH,hw*.48)*(x<0?-1:1)*-1;
+    S.add(d);
+  });
+});
+
+// 13 qator ekinlar va tomchilatib sug'orish
+const bedM=M(0x21130c);
+const spacing=0.6,z0=-5.7,z1=7.6,rl=z1-z0,zc=(z0+z1)/2;
+const plants=[];
+for(let r=0;r<ROWS;r++){
+  const x=(r-6)*spacing;
+  add(new THREE.Mesh(new THREE.BoxGeometry(.46,.12,rl),bedM),x,.06,zc);
+  [-1,1].forEach(s=>add(new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,rl,8),M(0x080808,{roughness:.5})),x+s*.17,.14,zc).rotation.x=Math.PI/2);
+  for(let z=z0+1.3;z<z1;z+=.42){plants.push([x,z],[x,z+.21])}
+}
+const pm=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),M(0x164a28),plants.length);
+const d=new THREE.Object3D(),col=new THREE.Color();
+plants.forEach((p,i)=>{
+  d.position.set(p[0],.2,p[1]);d.scale.set(1,.65+Math.random()*.3,1);d.rotation.y=Math.random()*6;d.updateMatrix();
+  pm.setMatrixAt(i,d.matrix);pm.setColorAt(i,col.setHSL(.32+Math.random()*.018,.85,.16+Math.random()*.035));
+});
+S.add(pm);
+
+// Mayda mevalar
+const fruitRed=M(0xa61c22,{roughness:.42});
+const stemGreen=M(0x154726,{roughness:.9});
+const leafGreen=M(0x103d1f,{roughness:.9});
+for(let r=0;r<ROWS;r++){
+  const x=(r-6)*spacing;
+  for(let z=z0+1.55;z<z1-.45;z+=2.35){
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.48,7),stemGreen);
+    stem.position.set(x,.43,z);S.add(stem);
+    [-1,1].forEach((side,j)=>{
+      const branchStart=new THREE.Vector3(x,.48,z+(j===0?-.025:.025));
+      const branchEnd=new THREE.Vector3(x+side*.20,.57,z+(j===0?-.11:.11));
+      const branchVec=branchEnd.clone().sub(branchStart);
+      const branch=new THREE.Mesh(new THREE.CylinderGeometry(.009,.014,branchVec.length(),6),stemGreen);
+      branch.position.copy(branchStart.clone().add(branchEnd).multiplyScalar(.5));
+      branch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),branchVec.normalize());S.add(branch);
+      const leaf=new THREE.Mesh(new THREE.SphereGeometry(.075,9,7),leafGreen);
+      leaf.scale.set(1.5,.22,.62);leaf.position.set(x+side*.12,.59,z+(j===0?-.12:.12));leaf.rotation.z=-side*.28;S.add(leaf);
+      const fruit=new THREE.Mesh(new THREE.SphereGeometry(.047,10,8),fruitRed);
+      fruit.scale.set(.92,1.08,.92);fruit.position.set(x+side*.205,.555,z+(j===0?-.105:.105));S.add(fruit);
+    });
+  }
+}
+
+// Suv bochkasi va quvurlar
+const tz=-hl+1.1,ty=0.85;
+const tank=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,1.7,24),M(0x164a96,{roughness:.45}));tank.rotation.z=Math.PI/2;add(tank,0,ty+.7,tz);
+[-.8,.8].forEach(x=>[-.5,.5].forEach(dz=>add(new THREE.Mesh(new THREE.BoxGeometry(.05,ty,.05),steel),x,ty/2,tz+dz)));
+add(new THREE.Mesh(new THREE.BoxGeometry(1.8,.05,1.2),steel),0,ty,tz);
+add(new THREE.Mesh(new THREE.BoxGeometry(1.8,.05,1.2),steel),0,.35,tz);
+const pipeM=M(0x111111,{roughness:.48});
+const px=-hw+.45;
+add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,ty+.4,10),pipeM),-.9,(ty+.4)/2,tz+.7);
+add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,Math.abs(px+.9),10),pipeM),(px-.9)/2,.1,tz+.7).rotation.z=Math.PI/2;
+add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,hl*2-1.7,10),pipeM),px,.1,tz+.7+(hl*2-1.7)/2-.7).rotation.x=Math.PI/2;
+add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,ROWS*spacing+.4,10),pipeM),0,.1,z0-.15).rotation.z=Math.PI/2;
+const hoseM=M(0x111111,{roughness:.5}),conM=M(0xff7a1a);
+for(let r=0;r<ROWS;r++){
+  const x=(r-6)*spacing;
+  [-1,1].forEach(s=>{
+    const hc=new THREE.CatmullRomCurve3([new THREE.Vector3(x,.1,z0-.15),new THREE.Vector3(x+s*.08,.4,z0-.05),new THREE.Vector3(x+s*.17,.25,z0+.3),new THREE.Vector3(x+s*.17,.15,z0+.9)]);
+    S.add(new THREE.Mesh(new THREE.TubeGeometry(hc,32,.03,10),hoseM));
+  });
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.09,10),conM),x,.1,z0-.15).rotation.z=Math.PI/2;
+}
+
+// Sensorlar va FULL PRO
+const white=M(0xf1f1ec,{roughness:.5});
+[2,5,8].forEach(i=>[-1,1].forEach(s=>{
+  const x=s*(hw-.1);const z=ribZ[i];
+  add(new THREE.Mesh(new THREE.BoxGeometry(.1,.26,.2),white),x,1.35,z);
+}));
+const irrigationDrops=[];
+const dropMat=M(0x62c8f2,{transparent:true,opacity:.78,roughness:.2});
+for(let r=0;r<ROWS;r++){
+  const x=(r-6)*spacing;
+  for(let j=0;j<5;j++){
+    const drop=new THREE.Mesh(new THREE.SphereGeometry(.025,7,6),dropMat);
+    drop.position.set(x,.34,z0+1.1+j*2.35);drop.visible=false;S.add(drop);irrigationDrops.push({mesh:drop,phase:r*.7+j*.9});
+  }
+}
+const fanGroup=new THREE.Group();fanGroup.position.set(0,1.95,-hl+.12);S.add(fanGroup);
+fanGroup.add(new THREE.Mesh(new THREE.TorusGeometry(.42,.045,8,28),M(0x202b29,{metalness:.5})));
+for(let i=0;i<4;i++){
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.12,.62,.035),M(0x273b35,{metalness:.35}));
+  blade.position.y=.28;blade.rotation.z=i*Math.PI/2;fanGroup.add(blade);
+}
+const growLights=[];
+for(let x=-3.6;x<=3.61;x+=1.2){
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(.055,.055,11.8),M(0xffe6a0,{emissive:0xffc85a,emissiveIntensity:0}));
+  bar.position.set(x,2.62,0);S.add(bar);growLights.push(bar);
+}
+const statusLamp=add(new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M(0x36d17a,{emissive:0x0c6b32,emissiveIntensity:.7})),0,2.82,hl-.35);
+
+// O'lcham chiziqlari
+const dm=new THREE.LineBasicMaterial({color:0x1d4a3a});
+const line=(a,b)=>S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]),dm));
+function label(t,p){
+  const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');
+  g.fillStyle='#fffffff0';g.fillRect(0,0,256,96);g.fillStyle='#16302b';g.font='bold 52px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,50);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.5,.56,1);s.position.set(...p);S.add(s);
+}
+line([-hw,.02,hl+1],[hw,.02,hl+1]);label('8,5 m',[0,.5,hl+1]);
+line([hw+1,.02,-hl],[hw+1,.02,hl]);label('17 m',[hw+1,.5,0]);
+line([-hw-1,0,hl],[-hw-1,H,hl]);label('3 m',[-hw-1,H/2,hl]);
+
+// Issiqxonani markazga siljitish (Z = +15)
+const greenhouseShiftZ=15;
+for(let i=greenhouseObjectsStart;i<S.children.length;i++){
+  S.children[i].position.z += greenhouseShiftZ;
+}
+
+// Issiqxona yonidagi "YOSH FERMER · CHUST IXTISOSLASHTIRILGAN MAKTABI" stendi (rasmdagidek)
+function addPosterStand(x, z, rotY, title, sub, school, c1, c2){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY;S.add(g);
+  const postMat=M(0x2a2e2d,{metalness:.5});
+  const leg1=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.1,8),postMat);leg1.position.set(-.75,1.05,0);g.add(leg1);
+  const leg2=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.1,8),postMat);leg2.position.set(.75,1.05,0);g.add(leg2);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(1.75,1.15,.06),M(0xffffff,{map:createBannerTexture(title,sub,school,c1,c2)}));
+  board.position.set(0,1.55,0);board.castShadow=true;g.add(board);
+}
+addPosterStand(5.0, 14.5, Math.PI/2, 'YOSH FERMER', 'YERGA MEHNAT — KELAJAKKA FAROVONLIK', 'CHUST IXTISOSLASHTIRILGAN MAKTABI', '#287a46', '#164d2b');
+addPosterStand(-4.8, 22.8, 0, '2026-YIL', 'MAHALLANI RIVOJLANTIRISH YILI', 'CHUST IXTISOSLASHTIRILGAN MAKTABI', '#1c6396', '#0e3a5c');
+
+// ===== 2. QARAG'AY DARAXTLARI (RASMDAGIDEK TANASI OQLANGAN VA XUSHBICHIM) =====
+const bark = M(0x6e4a33,{roughness:1,map:barkTex});
+const whiteTrunkPaint = M(0xf4f4ef,{roughness:.85});
+const pineDark = M(0x163d23,{roughness:.92});
+const pineMid = M(0x215432,{roughness:.92});
+const pineLight = M(0x2d6b41,{roughness:.92});
+
+function makeWhitewashedPine(x,z,scale=1){
+  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);S.add(g);
+  // Yuqori jigarrang tana
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,4.4,12),bark);
+  trunk.position.y=2.2;trunk.castShadow=true;g.add(trunk);
+  // Rasmlardagi kabi pastki 1.35 metr oqlangan (ohaklangan) tana
+  const whiteBase=new THREE.Mesh(new THREE.CylinderGeometry(.195,.235,1.35,12),whiteTrunkPaint);
+  whiteBase.position.y=0.675;whiteBase.castShadow=true;g.add(whiteBase);
+  // Qarag'ayning yam-yashil qavat-qavat shoxlari
+  const tiers=[
+    {y:2.6, r:1.35, h:1.3, m:pineDark},
+    {y:3.3, r:1.15, h:1.2, m:pineMid},
+    {y:4.0, r:0.95, h:1.1, m:pineLight},
+    {y:4.6, r:0.70, h:1.0, m:pineMid},
+    {y:5.1, r:0.42, h:0.8, m:pineLight}
+  ];
+  tiers.forEach(t=>{
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(t.r,t.h,14),t.m);
+    cone.position.y=t.y;cone.castShadow=true;g.add(cone);
+  });
+  return g;
+}
+
+// Qarag'aylar qat'iy ravishda yo'lak chetlarida (rasmlardagi xiyobon ko'rinishida)
+[
+  // Markaziy yo'lak va issiqxona chap cheti (x = -5.8)
+  [-5.8, -1.2, 0.95],
+  [-5.8,  5.5, 1.02],
+  [-5.8, 12.2, 0.98],
+  [-5.8, 18.8, 0.95],
+  // Issiqxona va asosiy xiyobon orasidagi yashil chiziq (x = 5.9)
+  [ 5.9, -1.2, 1.00],
+  [ 5.9,  4.8, 1.05],
+  [ 5.9, 10.8, 0.98],
+  [ 5.9, 17.5, 1.04],
+  [ 5.9, 23.2, 0.96],
+  // Asosiy xiyobonning o'ng cheti (x = 16.2)
+  [16.2, -1.5, 1.05],
+  [16.2,  5.0, 1.00],
+  [16.2, 11.5, 1.06],
+  [16.2, 18.0, 0.98],
+  [16.2, 24.5, 1.04],
+  [16.2, 31.0, 1.00],
+  // Pastki yo'lak janubiy cheti (z = 30.8)
+  [-9.2, 30.8, 0.96],
+  [-3.2, 30.8, 1.00],
+  [ 1.5, 30.8, 0.95]
+].forEach(a=>makeWhitewashedPine(a[0],a[1],a[2]));
+
+// ===== 3. ZIGZAG PLITKALI YO'LAKLAR VA "START" YO'LAKCHASI (NO Z-FIGHTING) =====
+const pathBase=M(0x4a4e4d,{roughness:.95});
+const concrete=M(0x9a9c97,{roughness:.92});
+const whiteTrim=M(0xe6e5de,{roughness:.78});
+const windowMat=new THREE.MeshStandardMaterial({color:0x7ea6b5,roughness:.2,metalness:.15});
+const glassDark=new THREE.MeshStandardMaterial({color:0x2b434b,roughness:.25,metalness:.2});
+
+function boxMesh(parent,mat,w,h,d,x,y,z){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+
+// Rasmlardagi 3 rangli zigzag bruschatka bilan qoplangan tekis, miltillamaydigan yo'lak
+function zigzagWalk(x,z,w,d){
+  const g=new THREE.Group();g.position.set(x,0.015,z);S.add(g);
+  const tex=createZigzagTileTexture(Math.max(1, w/2.4), Math.max(1, d/2.4));
+  const topMat=new THREE.MeshStandardMaterial({map:tex,roughness:.78,metalness:.04});
+  // Bordyur asosi
+  boxMesh(g,pathBase,w+0.24,0.03,d+0.24,0,0.015,0);
+  // Zigzag plitka yuzasi
+  const top=new THREE.Mesh(new THREE.BoxGeometry(w,0.015,d),topMat);
+  top.position.set(0,0.038,0);top.receiveShadow=true;g.add(top);
+  return g;
+}
+
+// 1) Asosiy xiyobon: darvozadan (Z=42.5) maktab oldigacha (Z=-4.0). Maktab orqasiga O'TMAYDI!
+zigzagWalk(11.0, 19.25, 7.0, 46.5);
+
+// 2) Maktab oldidagi keng plitkali maydon (Z=-2.2, X ∈ [-13.5, 14.5])
+zigzagWalk(0.5, -2.2, 28.0, 3.8);
+
+// 3) Markaziy yugurish / yurish yo'lakchasi ("START" yozuvi va sariq chiziqli silliq beton — rasmdagidek!)
+(function buildStartTrack(){
+  const g=new THREE.Group();g.position.set(0.0,0.015,3.05);S.add(g);
+  boxMesh(g,pathBase,8.74,0.03,7.14,0,0.015,0);
+  const trackMat=new THREE.MeshStandardMaterial({map:createStartTrackTexture(),roughness:.65,metalness:.05});
+  const top=new THREE.Mesh(new THREE.BoxGeometry(8.5,0.015,6.9),trackMat);
+  top.position.set(0,0.038,0);top.receiveShadow=true;g.add(top);
+})();
+
+// 4) Issiqxona oldidan (Z=23.5) asosiy xiyobonga ulanuvchi plitkali yo'lak
+zigzagWalk(3.75, 26.2, 14.5, 4.2);
+
+// 5) Kirish maydoni — darvoza oldida
+zigzagWalk(11.0, 40.0, 15.0, 5.4);
+
+// ===== 4. MAKTAB BINOSI (RASMLARDAGI ANIQ DIZAYN: OQ, GRAFIT KULRANG VA DIAGONAL YOG'OCH FASAD) =====
+function buildChustSchool(x,z){
+  const g=new THREE.Group();g.position.set(x,0,z);S.add(g);
+  const w=27.0, d=9.0, h=7.2;
+  const whiteWall=M(0xe6e7e3,{roughness:.85});
+  const graphitePanel=M(0x43484a,{roughness:.82});
+  const woodCladding=M(0x8c5a36,{roughness:.78});
+  const plinthMat=M(0x757b7d,{roughness:.85});
+
+  // Asosiy bino tanasi
+  boxMesh(g,whiteWall,w,h,d,0,h/2,0);
+  // Pastki kulrang sokol (plinth)
+  boxMesh(g,plinthMat,w+.30,.45,d+.30,0,.225,0);
+  // Yuqori keng kulrang-oq karniz (tom)
+  boxMesh(g,M(0xd5d7d3,{roughness:.8}),w+.55,.55,d+.55,0,h+.22,0);
+  boxMesh(g,M(0x3a3f40,{roughness:.8}),w+.60,.12,d+.60,0,h+.52,0);
+
+  // Old va yon fasadlardagi vertikal grafit ustunlar va derazalar
+  const frontZ = d/2 + 0.02;
+  const colPositions = [-11.5, -8.2, -4.9, -1.6, 1.6, 4.9, 8.2, 11.5];
+  colPositions.forEach((cx, idx)=>{
+    // Vertikal to'q grafit chiziq (pol dan tomgacha)
+    boxMesh(g, graphitePanel, 1.65, h-0.45, 0.08, cx, h/2 + 0.2, frontZ);
+    // 1-qavat va 2-qavat derazalari
+    [1.75, 4.75].forEach(wy=>{
+      boxMesh(g, whiteTrim, 1.32, 1.48, 0.11, cx, wy, frontZ+0.02);
+      boxMesh(g, windowMat, 1.14, 1.30, 0.05, cx, wy, frontZ+0.06);
+      // Deraza romi bo'linmalari
+      boxMesh(g, whiteTrim, 0.05, 1.30, 0.07, cx+0.15, wy, frontZ+0.07);
+      boxMesh(g, whiteTrim, 1.14, 0.05, 0.07, cx, wy+0.25, frontZ+0.07);
+    });
+  });
+
+  // Rasmlardagi burchak va yon tomondagi yog'och (jigarrang) qoplama va diagonal bezak
+  [-1, 1].forEach(side=>{
+    const edgeX = side * (w/2 - 0.85);
+    boxMesh(g, woodCladding, 1.75, h-0.45, 0.10, edgeX, h/2+0.2, frontZ+0.01);
+    // Diagonal yog'och burchak elementi (pog'onali geometriya bilan)
+    for(let step=0; step<6; step++){
+      const sw = 1.6 - step*0.25;
+      const sh = 0.75;
+      boxMesh(g, woodCladding, sw, sh, 0.09, side*(w/2 - 1.7 - sw/2), 0.8 + step*sh, frontZ+0.005);
+    }
+  });
+
+  // Yon devorlar (chap va o'ng tomon) — yog'och va grafit kombinatsiyasi
+  [-1, 1].forEach(side=>{
+    const sx = side * (w/2 + 0.02);
+    boxMesh(g, woodCladding, 0.09, h-0.45, d-1.8, sx, h/2+0.2, 0);
+    [-2.2, 2.2].forEach(sz=>{
+      boxMesh(g, graphitePanel, 0.11, h-0.45, 1.65, sx, h/2+0.2, sz);
+      [1.75, 4.75].forEach(wy=>{
+        boxMesh(g, whiteTrim, 0.13, 1.48, 1.32, sx, wy, sz);
+        boxMesh(g, windowMat, 0.06, 1.30, 1.14, sx+side*0.04, wy, sz);
+      });
+    });
+  });
+
+  // Markaziy kirish peshtoqi (portiko): yog'och ustunlar, oq massiv balkon/soyabon va pandus (ramp)
+  const porchZ = d/2 + 1.35;
+  // Yuqori oq peshtoq
+  boxMesh(g, whiteWall, 7.6, 1.15, 2.7, 0, 3.65, porchZ);
+  boxMesh(g, M(0x3a3f40), 7.7, 0.12, 2.8, 0, 4.25, porchZ);
+  // Shift osti yog'och qoplamasi
+  boxMesh(g, woodCladding, 7.4, 0.12, 2.55, 0, 3.05, porchZ);
+  // 3 ta yog'och ustun
+  [-3.4, 0, 3.4].forEach(px=>{
+    boxMesh(g, woodCladding, 0.55, 2.85, 0.55, px, 1.62, d/2 + 2.35);
+  });
+  // Kirish supasi va zinapoya
+  boxMesh(g, plinthMat, 7.8, 0.32, 2.8, 0, 0.16, porchZ);
+  boxMesh(g, M(0xb8bab6), 7.4, 0.16, 2.6, 0, 0.36, porchZ);
+  // Chap tomondagi nogironlar aravachasi pandusi (ramp) va metall tutqich
+  const ramp=new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.28, 1.2), M(0xb8bab6));
+  ramp.position.set(-5.0, 0.16, d/2 + 1.1);ramp.rotation.z=0.12;g.add(ramp);
+  const railMat=M(0x4e5456,{metalness:.6,roughness:.3});
+  boxMesh(g, railMat, 2.4, 0.05, 0.05, -5.0, 0.95, d/2 + 1.65);
+  [-6.0, -4.0].forEach(rx=>boxMesh(g, railMat, 0.05, 0.85, 0.05, rx, 0.55, d/2 + 1.65));
+
+  // Kirish eshiklari
+  [-1.7, 1.7].forEach(dx=>{
+    boxMesh(g, whiteTrim, 1.35, 2.25, 0.14, dx, 1.48, d/2 + 0.08);
+    boxMesh(g, windowMat, 1.15, 2.05, 0.06, dx, 1.48, d/2 + 0.14);
+  });
+
+  // Rasmdagi 3 xil rangli chiqindi qutilari (sariq, yashil, qizil) kirish chap yonida
+  const binColors=[0xe5b822, 0x268a44, 0xc93232];
+  binColors.forEach((bc, bi)=>{
+    boxMesh(g, M(bc,{roughness:.5}), 0.42, 0.65, 0.38, -7.8 + bi*0.48, 0.55, d/2 + 0.35);
+  });
+
+  return g;
+}
+buildChustSchool(0.0, -8.5);
+
+// ===== 5. CHUST TUMAN IXTISOSLASHTIRILGAN MAKTABI KIRISH DARVOZASI VA QOROVULXONA (RASMDAGIDEK) =====
+// Rasmlardagi katta oq-yog'och arkali darvoza va chap tarafidagi oq-grafit qorovulxona
+const gateX=11.0, gateZ=42.5;
+const gateGroup=new THREE.Group();gateGroup.position.set(gateX, 0, gateZ);S.add(gateGroup);
+
+const archWhite=M(0xe9eae6,{roughness:.8});
+const archWood=M(0x8c5a36,{roughness:.78});
+const archGraphite=M(0x3a3f40,{roughness:.82});
+
+// Chap tarafdagi Qorovulxona (darvozaga tutash, oq va grafit fasadli)
+boxMesh(gateGroup, archWhite, 5.2, 3.6, 4.2, -6.2, 1.8, -0.8);
+boxMesh(gateGroup, archGraphite, 5.3, 0.18, 4.3, -6.2, 3.65, -0.8);
+// Qorovulxona oynasi va kirish eshigi
+boxMesh(gateGroup, whiteTrim, 1.4, 2.35, 0.14, -5.2, 1.2, 1.32);
+boxMesh(gateGroup, windowMat, 1.2, 2.15, 0.06, -5.2, 1.2, 1.38);
+boxMesh(gateGroup, archGraphite, 1.8, 1.2, 0.10, -7.2, 1.1, 1.32);
+boxMesh(gateGroup, windowMat, 1.4, 1.2, 0.08, -7.2, 2.2, 1.34);
+
+// O'ng tarafdagi yog'och va oq ustun
+boxMesh(gateGroup, archWood, 2.2, 4.4, 1.4, 4.6, 2.2, 0);
+boxMesh(gateGroup, archWhite, 0.65, 4.6, 1.5, 5.8, 2.3, 0);
+
+// Yuqori ko'ndalang peshtoq ("CHUST TUMAN IXTISOSLASHTIRILGAN MAKTABI" yozuvi bilan)
+boxMesh(gateGroup, archWhite, 13.8, 1.15, 1.6, -0.8, 4.65, 0);
+boxMesh(gateGroup, archWood, 11.4, 0.25, 1.4, -0.8, 4.0, 0);
+
+// Peshtoq yozuvi teksturasi
+(function addGateSign(){
+  const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');
+  g.fillStyle='#e9eae6';g.fillRect(0,0,1024,128);
+  g.fillStyle='#1f4b8f';g.font='bold 42px Arial';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('CHUST TUMAN IXTISOSLASHTIRILGAN MAKTABI', 512, 66);
+  const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(12.6, 0.95), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+  signMesh.position.set(-0.8, 4.68, 0.82);
+  gateGroup.add(signMesh);
+
+  // Agentlik logotipi o'ng yog'och ustunda
+  const lc=document.createElement('canvas');lc.width=256;lc.height=320;const lg=lc.getContext('2d');
+  lg.fillStyle='#1c4d96';lg.fillRect(18,190,220,90);
+  lg.strokeStyle='#ffffff';lg.lineWidth=4;lg.strokeRect(22,194,212,82);
+  lg.fillStyle='#ffffff';lg.font='bold 18px Arial';lg.textAlign='center';
+  lg.fillText('IXTISOSLASHTIRILGAN',128,220);
+  lg.fillText('TA’LIM MUASSASALARI',128,243);
+  lg.fillText('AGENTLIGI',128,266);
+  // Emblem yulduzcha
+  lg.strokeStyle='#1c4d96';lg.lineWidth=10;lg.beginPath();lg.arc(128,105,58,0,Math.PI*2);lg.stroke();
+  const logoMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.75), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(lc),transparent:true}));
+  logoMesh.position.set(4.6, 2.35, 0.72);
+  gateGroup.add(logoMesh);
+})();
+
+// Darvoza temir panjaralari (ochiq holatda, zamonaviy geometrik naqshli)
+[-3.3, 3.3].forEach((gx, idx)=>{
+  const wing=new THREE.Group();
+  wing.position.set(gx, 0, 0.2);
+  wing.rotation.y = idx===0 ? 1.15 : -1.15;
+  gateGroup.add(wing);
+  const dir = idx===0 ? 1 : -1;
+  boxMesh(wing, archGraphite, 3.1, 0.08, 0.08, dir*1.55, 2.4, 0);
+  boxMesh(wing, archGraphite, 3.1, 0.08, 0.08, dir*1.55, 0.25, 0);
+  for(let b=0; b<=10; b++){
+    const bx = dir * (b * 0.3);
+    boxMesh(wing, archGraphite, 0.05, 2.25, 0.05, bx, 1.32, 0);
+    if(b % 2 === 1){
+      boxMesh(wing, (b%4===1?archWood:archWhite), 0.14, 0.65, 0.06, bx, 1.35, 0);
+    }
+  }
+});
+
+// ===== 6. DEKORATIV GULZORLAR, TEMIR ARKA-GULTUVAKLAR VA O'RINDIQLAR (RASMDAGIDEK) =====
+const planterMat=M(0x6b706a),flowerBed=M(0x283f22);
+function campusFlowerBed(x,z,w,d,count=14){
+  boxMesh(S,planterMat,w,.28,d,x,.14,z);
+  boxMesh(S,flowerBed,w-.18,.10,d-.18,x,.31,z);
+  const mats=[M(0xe55365),M(0xf5f3ea),M(0xe8c456),M(0xd96a38)];
+  for(let j=0;j<count;j++){
+    const fm=mats[j%mats.length];
+    const flw=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),fm);
+    const ox=((j*0.618)%1 - 0.5)*(w-0.45);
+    const oz=(((j*0.381)+0.25)%1 - 0.5)*(d-0.45);
+    flw.position.set(x+ox,.45,z+oz);S.add(flw);
+  }
+}
+// Markaziy yo'lak chetlari
+campusFlowerBed(-5.8, 2.5, 1.4, 4.0, 10);
+campusFlowerBed( 5.9, 2.2, 1.4, 4.0, 10);
+// Asosiy xiyobon o'ng cheti
+campusFlowerBed(16.2, 1.8, 1.5, 4.2, 12);
+campusFlowerBed(16.2, 14.8, 1.5, 4.2, 12);
+campusFlowerBed(16.2, 27.8, 1.5, 4.2, 12);
+
+// Rasmdagi egri metall dekorativ gul arkasi (gultuvaklari bilan) issiqxona yonida
+(function buildFlowerArch(){
+  const archG=new THREE.Group();archG.position.set(6.5, 0.35, 7.6);archG.rotation.y=Math.PI/2;S.add(archG);
+  const curvePts=[new THREE.Vector3(-2.4, 1.6, 0), new THREE.Vector3(-1.2, 0.3, 0), new THREE.Vector3(0, 0.1, 0), new THREE.Vector3(1.2, 0.3, 0), new THREE.Vector3(2.4, 1.6, 0)];
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePts), 32, 0.04, 8), M(0x1f2423));
+  archG.add(tube);
+  [-2.1, -1.1, 0, 1.1, 2.1].forEach((px, i)=>{
+    const py = 0.25 + Math.abs(px)*0.55;
+    boxMesh(archG, whiteTrim, 0.22, 0.20, 0.22, px, py, 0);
+    const bloom=new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), M(i%2===0?0xe63956:0xf7f5ed));
+    bloom.position.set(px, py+0.18, 0);archG.add(bloom);
+  });
+})();
+
+// Yog'och va qora metall o'rindiqlar (rasmlardagi skameykalar)
+for(const [x,z,rot] of [[6.6,8.5,Math.PI/2],[6.6,16.5,Math.PI/2],[15.3,8.0,-Math.PI/2],[15.3,21.5,-Math.PI/2]]){
+  const seat=new THREE.Group();seat.position.set(x,0,z);seat.rotation.y=rot;S.add(seat);
+  boxMesh(seat,M(0x7c4d2b),1.8,.12,.52,0,.52,0);
+  boxMesh(seat,M(0x7c4d2b),1.8,.65,.10,0,.85,-.22);
+  [-.72,.72].forEach(dx=>{
+    boxMesh(seat,M(0x1d2221),.08,.52,.48,dx,.26,0);
+    boxMesh(seat,M(0x1d2221),.08,.85,.08,dx,.65,-.22);
+  });
+}
+
+// ===== 7. ZAMONAVIY QIYSHIQ YORITGICH USTUNLARI VA YO'NALISH KO'RSATKICHLARI (RASMDAGIDEK) =====
+const pathwayLights=[];
+for(const side of [-1,1])for(let i=0;i<4;i++){
+  const x=11+side*4.1, z=-0.5+i*12.2;
+  const poleMat=M(0x282e2d,{metalness:.6});
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.045,.065,3.2,8),poleMat);p.position.set(x,1.6,z);S.add(p);
+  // Qiyshiq LED bosh qismi (rasmdagi ko'rinishda)
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.75),poleMat);
+  arm.position.set(x,3.28,z+(side>0?-.25:.25));arm.rotation.x=side>0?-0.35:0.35;S.add(arm);
+  const lampMat=M(0xffe7a4,{emissive:0xffc85a,emissiveIntensity:0});
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.22,.08,.45),lampMat);
+  lamp.position.set(x,3.38,z+(side>0?-.45:.45));S.add(lamp);
+  const glow=new THREE.PointLight(0xffd27a,0,9,2);glow.position.set(x,3.1,z);S.add(glow);
+  pathwayLights.push({lampMat,glow});
+}
+
+// Rasmlardagi rangli yo'nalish taxtachalari ustuni ("WORK HARD", "LEARN AND GROW")
+(function buildSignPost(x, z){
+  const g=new THREE.Group();g.position.set(x,0,z);S.add(g);
+  boxMesh(g,M(0x252a29),0.08,3.1,0.08,0,1.55,0);
+  const texts=['IN OUR SCHOOL','DREAM BIG','WORK HARD','TRY NEW IDEAS','LEARN AND GROW'];
+  const colors=[0x2c6eb5, 0xc93b4b, 0x2a7d4f, 0xd9822b, 0x3b5998];
+  texts.forEach((txt, idx)=>{
+    const c=document.createElement('canvas');c.width=256;c.height=48;const ctx=c.getContext('2d');
+    ctx.fillStyle='#'+colors[idx].toString(16).padStart(6,'0');ctx.fillRect(0,0,256,48);
+    ctx.fillStyle='#ffffff';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(txt,128,25);
+    const board=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.22,0.04),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+    board.position.set(idx%2===0?0.35:-0.35, 2.75 - idx*0.34, 0);
+    board.rotation.y = idx%2===0 ? 0.25 : -0.25;
+    g.add(board);
+  });
+})(6.5, 20.2);
+
+// ===== 8. QUSHLAR VA BULUTLAR =====
+const birds=[];
+function makeBird(x,y,z,size=1,phase=0,plumage=0){
+  const palettes=[0x273746,0x8b4b2b,0x315f9a,0x2f6847];
+  const birdMat=M(palettes[plumage%palettes.length],{roughness:.78});
+  const group=new THREE.Group();group.position.set(x,y,z);group.scale.setScalar(size);S.add(group);
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),birdMat);body.scale.set(1.5,.7,.7);group.add(body);
+  function wing(side){
+    const pivot=new THREE.Group();pivot.position.set(0,.04,side*.07);group.add(pivot);
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(.34,.025,.22),birdMat);
+    mesh.position.set(-.02,.02,side*.13);pivot.add(mesh);return pivot;
+  }
+  birds.push({group,left:wing(-1),right:wing(1),phase,baseY:y,baseX:x,baseZ:z});
+}
+makeBird(-4.8,6.8,9.2,.8,0,0);
+makeBird(3.8,7.2,10.5,.75,2.1,1);
+makeBird(5.2,7.8,17.8,.65,4.2,2);
+makeBird(-5.5,7.4,18.5,.68,1.5,3);
+
+const skyClouds=[];
+function addCloud(x,y,z,scale=1){
+  const g=new THREE.Group();
+  const cloudMat=M(0xf6f8f7,{roughness:1});
+  [[-1.0,0,0,.78],[0,.18,0,1.0],[.95,.02,.04,.72],[-.35,.42,.08,.7],[.48,.43,-.02,.66]].forEach(([px,py,pz,r])=>{
+    const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),cloudMat);
+    m.position.set(px,py,pz);m.scale.y=.58;g.add(m);
+  });
+  g.position.set(x,y,z);g.scale.setScalar(scale);S.add(g);skyClouds.push(g);
+}
+addCloud(-22,20,-16,1.9);
+addCloud(5,23,-20,1.5);
+addCloud(26,19,-8,1.8);
+addCloud(-25,22,22,1.5);
+
+// Soyalar
+S.traverse(o=>{
+  if(o.isMesh){
+    const transparent = o.material && o.material.transparent && o.material.opacity < .7;
+    o.castShadow = !transparent;
+    o.receiveShadow = true;
+  }
+});
+
+// Boshlang'ich kamera ko'rinishi
+cam.position.set(44,34,64);ctl.target.set(1.5,1.0,13);ctl.update();
+
+// FULL PRO holatlari
+const proState={irrigation:false,fan:false,lights:false,auto:true,night:false,soil:68,temp:26.4,hum:61,water:75};
+const $=id=>document.getElementById(id);
+function paintPro(){
+  $('irrigBtn').textContent='💧 Sug‘orish: '+(proState.irrigation?'ON':'OFF');
+  $('fanBtn').textContent='🌀 Ventilyator: '+(proState.fan?'ON':'OFF');
+  $('lightBtn').textContent='☀️ Yoritish: '+(proState.lights?'ON':'OFF');
+  $('autoBtn').textContent='🤖 Avto rejim: '+(proState.auto?'ON':'OFF');
+  [['irrigBtn',proState.irrigation],['fanBtn',proState.fan],['lightBtn',proState.lights],['autoBtn',proState.auto]].forEach(([id,on])=>$(id).classList.toggle('active',on));
+  $('mTemp').textContent=proState.temp.toFixed(1);$('mHum').textContent=Math.round(proState.hum);
+  $('mSoil').textContent=Math.round(proState.soil);$('mWater').textContent=Math.round(proState.water);
+}
+$('irrigBtn').onclick=()=>{proState.irrigation=!proState.irrigation;proState.auto=false;paintPro()};
+$('fanBtn').onclick=()=>{proState.fan=!proState.fan;paintPro()};
+$('lightBtn').onclick=()=>{proState.lights=!proState.lights;paintPro()};
+$('autoBtn').onclick=()=>{proState.auto=!proState.auto;paintPro()};
+$('dayBtn').onclick=()=>{
+  proState.night=!proState.night;
+  S.background.set(proState.night?0x101d32:0xc8dce8);
+  S.fog.color.set(proState.night?0x101d32:0xc8dce8);
+  sun.intensity=proState.night?.22:1.55;
+  pathwayLights.forEach(({lampMat,glow})=>{
+    lampMat.emissiveIntensity=proState.night?1.8:0;
+    glow.intensity=proState.night?2.2:0;
+  });
+  $('dayBtn').textContent=proState.night?'☀️ Kun rejimi':'🌙 Tun rejimi';
+};
+$('viewBtn').onclick=()=>{$('proPanel').classList.toggle('expanded');$('demoNote').textContent=$('demoNote').textContent.includes('namunaviy')?'SENSORLAR: harorat, havo namligi, tuproq namligi va suv sathi. Qiymatlar hozircha simulyatsiya.':'DEMO SIMULYATSIYA: ko‘rsatkichlar namunaviy. ESP32 va sensorlar ulanmaguncha tugmalar haqiqiy qurilmalarni boshqarmaydi.'};
+paintPro();
+
+// ===== INTERAKTIV CHECKPOINTLAR =====
+const cpRaycaster=new THREE.Raycaster(),cpMouse=new THREE.Vector2(),cpMarkers=[];
+function makeCheckpoint(n,title,desc,x,z,color=0x16834a){
+  const c=document.createElement('canvas');c.width=256;c.height=256;
+  const g=c.getContext('2d');
+  g.shadowColor='#102b20';g.shadowBlur=18;
+  g.fillStyle='#ffffff';g.beginPath();g.arc(128,116,91,0,Math.PI*2);g.fill();
+  g.shadowBlur=0;g.lineWidth=13;g.strokeStyle='#176b43';g.stroke();
+  g.fillStyle='#176b43';g.font='bold 91px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n),128,117);
+  const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;
+  const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});
+  const sp=new THREE.Sprite(mat);sp.position.set(x,4.3,z);sp.scale.set(1.55,1.55,1);sp.renderOrder=20;S.add(sp);
+  sp.userData={checkpoint:true,n,title,desc,x,z};
+  cpMarkers.push(sp);
+  const pin=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.75,8),M(color,{emissive:color,emissiveIntensity:.16}));
+  pin.position.set(x,3.7,z);S.add(pin);
+}
+makeCheckpoint(1,'Chust Ixtisoslashtirilgan Maktabi','Oq, grafit va diagonal yog‘och fasadli zamonaviy maktab binosi, markaziy peshtoq va pandus bilan.',0,-8.5);
+makeCheckpoint(2,'Aqlli issiqxona ("Yosh Fermer")','8,5 × 17 metrli oq-moviy plyonkali issiqxona. Ichida 13 qator ekin va avtomatlashtirilgan sug‘orish tizimi mavjud.',0,15);
+makeCheckpoint(3,'Zigzag plitkali xiyobon va START yo‘lagi','3 rangli zigzag bruschatkali asosiy xiyobon, oqlangan qarag‘aylar va sariq chiziqli START yugurish yo‘lakchasi.',11,17);
+makeCheckpoint(4,'Qorovulxona','Kirish darvozasiga tutash oq-grafit fasadli nazorat va qorovulxona binosi.',5,41.5);
+makeCheckpoint(5,'Maktab asosiy darvozasi','"CHUST TUMAN IXTISOSLASHTIRILGAN MAKTABI" yozuvli peshtoq va Ixtisoslashtirilgan ta’lim muassasalari agentligi logotipli kirish darvozasi.',11,42.5);
+
+let cpActive=null;
+function showCheckpoint(d){
+  cpActive=d;
+  document.getElementById('cpTitle').textContent=d.title;
+  document.getElementById('cpText').textContent=d.desc;
+  document.getElementById('checkpointCard').classList.add('show');
+}
+document.getElementById('cpClose').onclick=()=>document.getElementById('checkpointCard').classList.remove('show');
+document.getElementById('cpFocus').onclick=()=>{
+  if(!cpActive)return;
+  const d=cpActive;
+  ctl.autoRotate=false;
+  ctl.target.set(d.x,1.2,d.z);
+  cam.position.set(d.x+13, d.title.includes('issiqxona')?10:8, d.z+15);
+  document.getElementById('checkpointCard').classList.remove('show');
+};
+let cpDown=null;
+cv.addEventListener('pointerdown',e=>{cpDown={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointerup',e=>{
+  if(!cpDown)return;
+  const moved=Math.hypot(e.clientX-cpDown.x,e.clientY-cpDown.y);cpDown=null;
+  if(moved>7)return;
+  const rect=cv.getBoundingClientRect();
+  cpMouse.x=((e.clientX-rect.left)/rect.width)*2-1;
+  cpMouse.y=-((e.clientY-rect.top)/rect.height)*2+1;
+  cpRaycaster.setFromCamera(cpMouse,cam);
+  const hits=cpRaycaster.intersectObjects(cpMarkers,false);
+  if(hits.length){showCheckpoint(hits[0].object.userData);}
+});
+cv.addEventListener('pointermove',e=>{
+  const rect=cv.getBoundingClientRect();cpMouse.x=((e.clientX-rect.left)/rect.width)*2-1;cpMouse.y=-((e.clientY-rect.top)/rect.height)*2+1;
+  cpRaycaster.setFromCamera(cpMouse,cam);
+  const hit=cpRaycaster.intersectObjects(cpMarkers,false).length>0;
+  cv.style.cursor=hit?'pointer':'grab';
+});
+
+// UI tugmalari
+$('bRoof').onclick=e=>{roof.visible=!roof.visible;e.target.classList.toggle('on',roof.visible);e.target.textContent=roof.visible?'Tomni koʻrsatish':'Tomni yashirish'};
+$('bRot').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.classList.toggle('on',ctl.autoRotate)};
+$('bIn').onclick=()=>{cam.position.set(0,1.6,greenhouseShiftZ+hl-.5);ctl.target.set(0,1.1,greenhouseShiftZ-4)};
+$('bOut').onclick=()=>{cam.position.set(44,34,64);ctl.target.set(1.5,1.0,13)};
+ctl.autoRotateSpeed=1.2;
+
+function rs(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+const clock=new THREE.Clock();
+(function loop(){
+  requestAnimationFrame(loop);
+  const t=clock.getElapsedTime();
+  skyClouds.forEach((c,i)=>{
+    c.position.x+=.0025*(i%2===0?1:-1);
+    if(c.position.x>42)c.position.x=-42;
+    if(c.position.x<-42)c.position.x=42;
+  });
+  birds.forEach((b)=>{
+    const flap=Math.sin(t*10+b.phase)*.55;
+    b.left.rotation.x=flap;
+    b.right.rotation.x=-flap;
+    b.group.position.y=b.baseY+Math.sin(t*1.4+b.phase)*.22;
+    b.group.position.x=b.baseX+Math.sin(t*.42+b.phase)*.55;
+    b.group.position.z=b.baseZ+Math.cos(t*.36+b.phase)*.35;
+  });
+
+  if(proState.auto){proState.soil=Math.max(35,Math.min(72,proState.soil+Math.sin(t*.11)*.012));proState.irrigation=proState.soil<43;proState.fan=proState.temp>29;}
+  if(proState.irrigation){proState.soil=Math.min(82,proState.soil+.018);proState.water=Math.max(0,proState.water-.004)}
+  else {proState.soil=Math.max(30,proState.soil-.0015)}
+  if(proState.fan)proState.temp=Math.max(22,proState.temp-.003);else proState.temp=26.4+Math.sin(t*.08)*1.8;
+  proState.hum=61+Math.sin(t*.06)*3;
+  irrigationDrops.forEach((d)=>{d.mesh.visible=proState.irrigation;d.mesh.position.y=.30+Math.abs(Math.sin(t*4+d.phase))*.23});
+  fanGroup.visible=proState.fan;fanGroup.rotation.z=proState.fan?t*8:0;
+  growLights.forEach(m=>{m.material.emissiveIntensity=proState.lights?.9:0});
+  statusLamp.material.color.set(proState.irrigation?0x35d8ff:(proState.fan?0xffb52e:0x36d17a));
+  if(Math.floor(t*2)%2===0)paintPro();
+  ctl.update();R.render(S,cam);
+})();
+</script>
+</body>
+</html>
