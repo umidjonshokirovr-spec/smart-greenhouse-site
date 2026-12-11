@@ -69,6 +69,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <div class="b">
   <button id="bRoof" class="on">Tomni koʻrsatish</button>
   <button id="bRot">Avto-aylanish</button>
+  <button id="bDoor">Qutini ochish</button>
   <button id="bIn">Issiqxona ichi</button>
   <button id="bOut">Umumiy koʻrinish</button>
 </div>
@@ -367,15 +368,32 @@ const white=M(0xf1f1ec,{roughness:.5});
   const x=s*(hw-.1);const z=ribZ[i];
   add(new THREE.Mesh(new THREE.BoxGeometry(.1,.26,.2),white),x,1.35,z);
 }));
-const irrigationDrops=[];
-const dropMat=M(0x62c8f2,{transparent:true,opacity:.78,roughness:.2});
+// Qora shlanglardagi mayda teshiklar (tomchilatgichlar)
+const hoseSideY=.14,holeStep=.75;
+const holes=[];
 for(let r=0;r<ROWS;r++){
   const x=(r-6)*spacing;
-  for(let j=0;j<5;j++){
-    const drop=new THREE.Mesh(new THREE.SphereGeometry(.025,7,6),dropMat);
-    drop.position.set(x,.34,z0+1.1+j*2.35);drop.visible=false;S.add(drop);irrigationDrops.push({mesh:drop,phase:r*.7+j*.9});
-  }
+  [-1,1].forEach(s=>{
+    // Teshik shlangning yon tomonida, o'simlikka qarab turadi
+    for(let z=z0+1.0;z<z1-.4;z+=holeStep)holes.push([x+s*.15,hoseSideY,z,s]);
+  });
 }
+const holeMesh=new THREE.InstancedMesh(new THREE.RingGeometry(.006,.013,10),M(0x4b4b4b,{roughness:.7}),holes.length);
+{
+  const o=new THREE.Object3D();
+  holes.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(0,-p[3]*Math.PI/2,0);o.updateMatrix();holeMesh.setMatrixAt(i,o.matrix)});
+  S.add(holeMesh);
+}
+// Tomchilatib sug'orish: suv faqat shu teshiklardan chiqadi
+const irrigationDrops=[];
+const dropMat=M(0x62c8f2,{transparent:true,opacity:.85,roughness:.2});
+const dropGeo=new THREE.SphereGeometry(.028,7,6);
+holes.forEach((p,i)=>{
+  if(i%4)return;
+  const drop=new THREE.Mesh(dropGeo,dropMat);
+  drop.position.set(p[0],p[1],p[2]);drop.visible=false;S.add(drop);
+  irrigationDrops.push({mesh:drop,phase:(i*.53)%2.1,y0:p[1],x0:p[0],dir:-p[3]});
+});
 const fanGroup=new THREE.Group();fanGroup.position.set(0,1.95,-hl+.12);S.add(fanGroup);
 fanGroup.add(new THREE.Mesh(new THREE.TorusGeometry(.42,.045,8,28),M(0x202b29,{metalness:.5})));
 for(let i=0;i<4;i++){
@@ -388,6 +406,236 @@ for(let x=-3.6;x<=3.61;x+=1.2){
   bar.position.set(x,2.62,0);S.add(bar);growLights.push(bar);
 }
 const statusLamp=add(new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M(0x36d17a,{emissive:0x0c6b32,emissiveIntensity:.7})),0,2.82,hl-.35);
+
+// Issiqxona o'rtasidagi 1 m ustun va ustiga o'rnatilgan boshqaruv qutisi
+var doorPivot,doorState={open:false,angle:0},lcdUpdate=null;
+(function addControlPost(){
+  const px=0, pz=0;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.05,16),M(0x1f2423,{metalness:.5,roughness:.45}));
+  base.position.set(px,.025,pz);base.castShadow=true;S.add(base);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.0,12),M(0x2b3230,{metalness:.6,roughness:.35}));
+  post.position.set(px,.5,pz);post.castShadow=true;S.add(post);
+  // Korpus: old tomoni ochiq (eshik uchun)
+  const shellM=M(0xf1f1ec,{roughness:.5});
+  const panel=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),shellM);m.position.set(px+x,1.13+y,pz+z);m.castShadow=true;S.add(m)};
+  panel(.36,.26,.015,0,0,-.103);
+  panel(.015,.26,.22,-.172,0,0);
+  panel(.015,.26,.22,.172,0,0);
+  panel(.36,.015,.22,0,.123,0);
+  panel(.36,.015,.22,0,-.123,0);
+  // Ichki qism: metall panel va DIN reyka
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.312,.202,.01),M(0x39423f,{metalness:.35,roughness:.6}));
+  plate.position.set(px,1.13,pz-.085);S.add(plate);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.3,.028,.024),M(0xb7bdba,{metalness:.65,roughness:.35}));
+  rail.position.set(px,1.096,pz-.062);S.add(rail);
+  // DIN reykadagi modullar
+  const mod=(w,x,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.06,.05),M(c,{roughness:.55}));m.position.set(px+x,1.1,pz-.05);m.castShadow=true;S.add(m);return m};
+  mod(.03,-.145,0xff7a1a);   // klemma
+  mod(.06,-.103,0x8d9491);   // DC-DC konvertor
+  mod(.04,-.045,0x1f4f9c);   // rele
+  mod(.045,-.002,0x2f8f52);  // RS485-TTL
+  mod(.07,.062,0x8d9491);    // quvvat moduli
+  mod(.03,.145,0xff7a1a);    // klemma
+  for(let i=0;i<3;i++){
+    const s=new THREE.Mesh(new THREE.BoxGeometry(.05,.005,.004),M(0x2a2f2e));
+    s.position.set(px+.062,1.082+i*.013,pz-.024);S.add(s);
+  }
+
+  // LCD 16x2 ekran
+  const cvL=document.createElement('canvas');cvL.width=256;cvL.height=128;
+  const lcdCtx=cvL.getContext('2d');
+  const drawLCD=()=>{
+    lcdCtx.fillStyle='#0a241d';lcdCtx.fillRect(0,0,256,128);
+    lcdCtx.strokeStyle='#12453a';lcdCtx.lineWidth=4;lcdCtx.strokeRect(2,2,252,124);
+    lcdCtx.fillStyle='#a8ffd0';lcdCtx.textBaseline='middle';
+    const lcdLine=(txt,y)=>{
+      lcdCtx.font='bold 30px monospace';
+      const w=lcdCtx.measureText(txt).width;
+      if(w>232)lcdCtx.font='bold '+Math.floor(30*232/w)+'px monospace';
+      lcdCtx.fillText(txt,12,y);
+    };
+    lcdLine('HARORAT '+proState.temp.toFixed(1)+'C',44);
+    lcdLine('TUPROQ '+Math.round(proState.soil)+'% SUV '+Math.round(proState.water)+'%',90);
+  };
+  lcdCtx.fillStyle='#0a241d';lcdCtx.fillRect(0,0,256,128);
+  lcdCtx.fillStyle='#a8ffd0';lcdCtx.font='bold 26px monospace';lcdCtx.textBaseline='middle';
+  lcdCtx.fillText('SMART GREENHOUSE',10,64);
+  const lcdTex=new THREE.CanvasTexture(cvL);
+  const bezel=new THREE.Mesh(new THREE.BoxGeometry(.165,.1,.012),M(0x161f1d,{roughness:.6}));
+  bezel.position.set(px-.055,1.19,pz+.02);S.add(bezel);
+  const lcdScreen=new THREE.Mesh(new THREE.PlaneGeometry(.145,.08),new THREE.MeshBasicMaterial({map:lcdTex}));
+  lcdScreen.position.set(px-.055,1.19,pz+.027);S.add(lcdScreen);
+  lcdUpdate=()=>{drawLCD();lcdTex.needsUpdate=true};
+
+  // ESP32 DevKit: plata, standofflar, ESP-WROOM modul, USB va pinlar
+  const espPcb=new THREE.Mesh(new THREE.BoxGeometry(.095,.062,.006),M(0x1f6b45,{roughness:.55}));
+  espPcb.position.set(px+.085,1.19,pz-.074);S.add(espPcb);
+  [[-.041,.025],[.041,.025],[-.041,-.025],[.041,-.025]].forEach(([dx,dy])=>{
+    const st=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.022,8),M(0xd9d9d2,{roughness:.6}));
+    st.position.set(px+.085+dx,1.19+dy,pz-.082);st.rotation.x=Math.PI/2;S.add(st);
+  });
+  const wroom=new THREE.Mesh(new THREE.BoxGeometry(.04,.032,.008),M(0x1a1f1e,{metalness:.35,roughness:.5}));
+  wroom.position.set(px+.085,1.197,pz-.068);S.add(wroom);
+  const usb=new THREE.Mesh(new THREE.BoxGeometry(.016,.012,.014),M(0xc8cdcb,{metalness:.7,roughness:.3}));
+  usb.position.set(px+.085,1.166,pz-.072);S.add(usb);
+  [-.021,.021].forEach(dy=>{
+    const pins=new THREE.Mesh(new THREE.BoxGeometry(.076,.009,.012),M(0x111514,{roughness:.6}));
+    pins.position.set(px+.085,1.19+dy,pz-.068);S.add(pins);
+  });
+  // "ESP32" yozuvi (stiker)
+  const labCv=document.createElement('canvas');labCv.width=256;labCv.height=72;
+  const labCtx=labCv.getContext('2d');
+  labCtx.fillStyle='#f4f4f0';labCtx.fillRect(0,0,256,72);
+  labCtx.fillStyle='#151a1c';labCtx.font='bold 54px sans-serif';
+  labCtx.textAlign='center';labCtx.textBaseline='middle';labCtx.fillText('ESP32',128,38);
+  const labTex=new THREE.CanvasTexture(labCv);
+  const espLabel=new THREE.Mesh(new THREE.PlaneGeometry(.054,.016),new THREE.MeshBasicMaterial({map:labTex}));
+  espLabel.position.set(px+.085,1.232,pz-.0755);S.add(espLabel);
+  // Kabel kirmalari (pastki panel)
+  [-.04,0,.04].forEach(dx=>{
+    const g=new THREE.Mesh(new THREE.CylinderGeometry(.014,.016,.022,10),M(0x1b211f,{roughness:.6}));
+    g.position.set(px+dx,1.006,pz-.06);S.add(g);
+  });
+
+  // Ichki simlar: reykadan ESP32 ga
+  const iwM=M(0x1d2321,{roughness:.8});
+  const iw=pts=>{
+    const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(px+p[0],p[1],pz+p[2])));
+    S.add(new THREE.Mesh(new THREE.TubeGeometry(c,24,.005,4),iwM));
+  };
+  iw([[-.145,1.07,-.03],[-.09,1.055,-.02],[0,1.058,-.02],[.085,1.07,-.03]]);
+  iw([[-.103,1.13,-.04],[-.06,1.155,-.05],[0,1.182,-.06],[.04,1.19,-.07]]);
+  iw([[-.002,1.13,-.04],[.03,1.15,-.05],[.07,1.19,-.07]]);
+  iw([[.062,1.13,-.04],[.075,1.155,-.045],[.085,1.172,-.055]]);
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.016,8,6),new THREE.MeshStandardMaterial({color:0x36d17a,emissive:0x0c6b32,emissiveIntensity:.9}));
+  led.position.set(px+.12,1.28,pz+.088);S.add(led);
+  // Ochiqib-yopiladigan eshik
+  doorPivot=new THREE.Group();doorPivot.position.set(px-.18,1.13,pz+.112);S.add(doorPivot);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.36,.26,.014),M(0xd7ded8,{roughness:.45}));
+  door.position.set(.18,0,.007);door.castShadow=true;doorPivot.add(door);
+  const knob=new THREE.Mesh(new THREE.BoxGeometry(.025,.06,.02),M(0x2b3230,{metalness:.5,roughness:.4}));
+  knob.position.set(.32,-.02,.022);doorPivot.add(knob);
+  // Eshik mentigilari
+  [-.09,.09].forEach(dy=>{
+    const hg=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.055,8),M(0x8f9794,{metalness:.6,roughness:.35}));
+    hg.position.set(0,dy,.006);doorPivot.add(hg);
+  });
+})();
+
+// ---- Dala sensorlari: 10 ta sensor va 1 ta servo (quti ichida faqat elektronika) ----
+(function addFieldSensors(){
+  const wBox=M(0xf1f1ec,{roughness:.55}),grey=M(0x9aa3a0,{metalness:.35,roughness:.5});
+  const dark=M(0x232a29,{metalness:.4,roughness:.45}),cableM=M(0x1c2220,{roughness:.8});
+  const cable=(x,y,z,h)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,h,6),cableM);c.position.set(x,y+h/2,z);S.add(c)};
+
+  // 1-2) Harorat sensorlari: ekin ustida, soya tomonida
+  [z0+2.0,z1-2.0].forEach(z=>{
+    const x=0;
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.72,8),grey);
+    pole.position.set(x,.36,z);S.add(pole);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.1),wBox);
+    body.position.set(x,.8,z);body.castShadow=true;S.add(body);
+    for(let k=-1;k<=1;k++){
+      const slit=new THREE.Mesh(new THREE.BoxGeometry(.09,.012,.006),dark);
+      slit.position.set(x,.74+k*.035,z+.042);S.add(slit);
+    }
+    cable(x,.865,z,.45);
+  });
+
+  // 3-8) Tuproq namligi sensorlari: oldi 2, o'rtasi 2, orqa 2
+  [z0+2.2,zc,z1-2.2].forEach(z=>{
+    [-1,1].forEach(s=>{
+      const x=s*3.0+s*.205;   // qator chetida, shlangdan chetroq
+      const probe=new THREE.Mesh(new THREE.BoxGeometry(.04,.15,.015),grey);
+      probe.position.set(x,.155,z);probe.rotation.x=.25;S.add(probe);
+      const head=new THREE.Mesh(new THREE.BoxGeometry(.06,.075,.04),wBox);
+      head.position.set(x,.25,z-.02);head.castShadow=true;S.add(head);
+      cable(x,.29,z-.02,.35);
+    });
+  });
+
+  // 9) Suv sathi sensori: bochka tepasida
+  const lv=new THREE.Group();
+  const flange=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.02,14),grey);flange.position.y=.01;lv.add(flange);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.09,14),dark);cap.position.y=.07;lv.add(cap);
+  lv.position.set(.45,2.16,tz);S.add(lv);
+  cable(.45,2.24,tz,.45);
+
+  // 10) Suv oqimi sensori: bochka chiqishidagi asosiy quvurda
+  const fz=tz+.7;
+  const flowMat=M(0xd8b23a,{roughness:.5});
+  const flowBody=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.16,12),flowMat);
+  flowBody.position.set(-.9,.58,fz);S.add(flowBody);
+  const flowTop=new THREE.Mesh(new THREE.BoxGeometry(.07,.06,.05),flowMat);
+  flowTop.position.set(-.9,.68,fz);S.add(flowTop);
+  cable(-.9,.72,fz,.35);
+
+  // 11) Servo motor: bochka kranida
+  const tapY=1.02;
+  const valve=new THREE.Mesh(new THREE.BoxGeometry(.14,.12,.14),grey);
+  valve.position.set(-.9,tapY,fz);S.add(valve);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(.02,.02,.16),M(0xb03a2e,{roughness:.5}));
+  handle.position.set(-.9,tapY+.08,fz);S.add(handle);
+  const servo=new THREE.Mesh(new THREE.BoxGeometry(.06,.11,.1),M(0x2b6fd4,{roughness:.45}));
+  servo.position.set(-.72,tapY+.02,fz);servo.castShadow=true;S.add(servo);
+  const horn=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.07,8),wBox);
+  horn.position.set(-.78,tapY+.05,fz);horn.rotation.z=Math.PI/2;S.add(horn);
+})();
+
+// ---- Sensor nomlari va qutiga ketadigan simlar ----
+(function addSensorLabelsAndWires(){
+  const wireMat=M(0x1b211f,{roughness:.85});
+  const wire=pts=>{
+    const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
+    S.add(new THREE.Mesh(new THREE.TubeGeometry(c,48,.007,5),wireMat));
+  };
+  const tag=(text,x,y,z)=>{
+    const c=document.createElement('canvas');c.width=256;c.height=64;
+    const g=c.getContext('2d');
+    const r=14;g.fillStyle='rgba(14,38,30,.88)';g.beginPath();
+    g.moveTo(r,2);g.lineTo(254-r,2);g.quadraticCurveTo(254,2,254,2+r);g.lineTo(254,62-r);
+    g.quadraticCurveTo(254,62,254-r,62);g.lineTo(r,62);g.quadraticCurveTo(2,62,2,62-r);
+    g.lineTo(2,2+r);g.quadraticCurveTo(2,2,r,2);g.closePath();g.fill();
+    g.font='bold 30px Arial, sans-serif';
+    const w=g.measureText(text).width;
+    if(w>232)g.font='bold '+Math.floor(30*232/w)+'px Arial, sans-serif';
+    g.fillStyle='#eafff2';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,34);
+    const tex=new THREE.CanvasTexture(c);tex.anisotropy=4;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));
+    sp.scale.set(.68,.17,1);sp.position.set(x,y,z);S.add(sp);return sp;
+  };
+  const boxIn=[0,1.13,-.14];
+
+  tag('Boshqaruv qutisi',0,1.48,0);
+
+  // Harorat sensorlari
+  tag('Harorat 1',0,1.07,z0+2.0);
+  tag('Harorat 2',0,1.07,z1-2.0);
+  wire([[0,.9,z0+2.0],[0,.06,z0+2.0],[0,.02,z0+1.2],[0,.02,-.4],[0,.97,-.06],[0,1.02,-.06]]);
+  wire([[0,.9,z1-2.0],[0,.06,z1-2.0],[0,.02,z1-1.2],[0,.02,1.6],[0,.97,-.06],[0,1.02,-.06]]);
+
+  // Tuproq namligi sensorlari
+  let n=0;
+  [z0+2.2,zc,z1-2.2].forEach(z=>{
+    [-1,1].forEach(s=>{
+      const x=s*3.205;n++;
+      tag('Tuproq '+n,x,.46,z);
+      wire([[x,.29,z],[x,.18,z],[x,.02,z],[x*.5,.02,z*.6],[0,.02,-.45],[0,.97,-.06],[0,1.02,-.06]]);
+    });
+  });
+
+  // Suv sathi
+  tag('Suv sathi',.45,2.44,tz);
+  wire([[.45,2.24,tz],[.45,1.4,tz],[.45,.02,tz+.8],[.2,.02,tz+2.4],[0,.02,-.4],[0,.97,-.06],[0,1.02,-.06]]);
+
+  // Suv oqimi
+  tag('Suv oqimi',-.48,.42,tz+.7);
+  wire([[-.9,.74,tz+.7],[-.9,.02,tz+.9],[-.7,.02,tz+2.6],[0,.02,-.45],[0,.97,-.06],[0,1.02,-.06]]);
+
+  // Servo motor
+  tag('Servo motor',-.72,1.38,tz+.7);
+  wire([[-.72,1.07,tz+.7],[-.72,.02,tz+1.1],[-.6,.02,tz+2.8],[0,.02,-.5],[0,.97,-.06],[0,1.02,-.06]]);
+})();
 
 // O'lcham chiziqlari
 const dm=new THREE.LineBasicMaterial({color:0x1d4a3a});
@@ -904,6 +1152,7 @@ cv.addEventListener('pointermove',e=>{
 // UI tugmalari
 $('bRoof').onclick=e=>{roof.visible=!roof.visible;e.target.classList.toggle('on',roof.visible);e.target.textContent=roof.visible?'Tomni koʻrsatish':'Tomni yashirish'};
 $('bRot').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.classList.toggle('on',ctl.autoRotate)};
+$('bDoor').onclick=e=>{doorState.open=!doorState.open;e.target.classList.toggle('on',doorState.open);e.target.textContent=doorState.open?'Qutini yopish':'Qutini ochish'};
 $('bIn').onclick=()=>{cam.position.set(0,1.6,greenhouseShiftZ+hl-.5);ctl.target.set(0,1.1,greenhouseShiftZ-4)};
 $('bOut').onclick=()=>{cam.position.set(44,34,64);ctl.target.set(1.5,1.0,13)};
 ctl.autoRotateSpeed=1.2;
@@ -933,11 +1182,22 @@ const clock=new THREE.Clock();
   else {proState.soil=Math.max(30,proState.soil-.0015)}
   if(proState.fan)proState.temp=Math.max(22,proState.temp-.003);else proState.temp=26.4+Math.sin(t*.08)*1.8;
   proState.hum=61+Math.sin(t*.06)*3;
-  irrigationDrops.forEach((d)=>{d.mesh.visible=proState.irrigation;d.mesh.position.y=.30+Math.abs(Math.sin(t*4+d.phase))*.23});
+  irrigationDrops.forEach((d)=>{
+    d.mesh.visible=proState.irrigation;
+    if(!proState.irrigation)return;
+    // Suv teshikdan o'simlik tomon chiqadi va tuproqqa tushadi
+    const k=(t*1.2+d.phase)%1, up=4*k*(1-k);
+    d.mesh.position.x=d.x0+d.dir*k*.10;
+    d.mesh.position.y=d.y0+up*.05-k*.01;
+    d.mesh.scale.setScalar(.7+.4*up);
+  });
   fanGroup.visible=proState.fan;fanGroup.rotation.z=proState.fan?t*8:0;
   growLights.forEach(m=>{m.material.emissiveIntensity=proState.lights?.9:0});
+  doorState.angle+=((doorState.open?-1.6:0)-doorState.angle)*.12;
+  doorPivot.rotation.y=doorState.angle;
   statusLamp.material.color.set(proState.irrigation?0x35d8ff:(proState.fan?0xffb52e:0x36d17a));
-  if(Math.floor(t*2)%2===0)paintPro();
+  if(Math.floor(t*2)%2===0){paintPro();if(lcdUpdate)lcdUpdate()};
+
   ctl.update();R.render(S,cam);
 })();
 </script>
